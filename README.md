@@ -22,14 +22,23 @@ The Comic Relief team primarily installs and updates `mariana` via `uv`, though 
 ### Installation
 
 ```sh
-uv tool install https://github.com/CDennis-CR/mariana
+uv tool install https://github.com/CDennis-CR/mariana/archive/refs/heads/main.zip
 ```
+
+> **Note:** that the above is used as this repo uses SHA256 which will be the standard in git 3.0, however, as of yet `uv` does not provide a flag or default for this and uses SHA1 exclusively. When `uv` catches up we can use the below for installation: 
+> ```sh
+> uv tool install git+https://github.com/CDennis-CR/mariana
+> ```
 
 ### Update
-
 ```sh
-uv tool upgrade mariana
+uv tool install --reinstall https://github.com/CDennis-CR/mariana/archive/refs/heads/main.zip
 ```
+
+> **Note:** as per the above `uv` issue with SHA256 repos, when that is resolved upgrades are possible with:
+> ```sh
+> uv tool upgrade mariana
+> ```
 
 ### Usage
 The available commands are light on the ground at launch but you can see what is available with:
