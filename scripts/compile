@@ -1,0 +1,10 @@
+#! /bin/env bash
+
+uv run pyinstaller \
+--onefile \
+--collect-data pyproj \
+--name mariana \
+--noconfirm \
+--clean \
+--paths src \
+run_mariana.py

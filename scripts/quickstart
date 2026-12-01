@@ -1,0 +1,104 @@
+#! /bin/bash
+set -e # Exit immediately if any command fails
+
+if [[ ! -d .vscode ]];then mkdir .vscode;fi
+if [[ ! -s ./.vscode/settings.json ]];then
+cat <<"EOF" > ./.vscode/settings.json
+{
+    "terminal.integrated.fontLigatures.enabled": true,
+    "terminal.integrated.fontLigatures.featureSettings": "\"calt\" on, \"liga\" on",
+    "editor.fontLigatures": true,
+    "editor.fontFamily": "Lilex, Consolas, 'Courier New', monospace"
+}
+EOF
+fi
+
+# install uv as a package manager
+# rather than managing pip, venv, etc manually
+# https://docs.astral.sh/uv/getting-started/features/
+if ! command -v uv ;then
+    echo "installing uv as Python package manager"
+    if command -v curl > /dev/null;then
+     curl -LsSf https://astral.sh/uv/install.sh | sh
+    else
+        wget -qO- https://astral.sh/uv/install.sh | sh
+    fi
+fi
+
+# initialise project with git repo, README.md, pyproject.toml, etc
+if [[ ! -s pyproject.toml ]];then
+    uv init || true
+fi
+# add a way to make http requests and aws dependencies
+uv add requests polars pyproj numpy
+
+uv add --dev pyinstaller 
+
+# add a python linter 
+uv add --dev \
+    ruff \
+    pytest 
+# Create the lambda_function.py main file 
+PROJECT_DIR="$(find src -maxdepth 1 -mindepth 1 -type d  | head -n 1)"
+PROJECT_NAME="$(basename "$PROJECT_DIR")"
+
+# Ensure the zip file is added to .gitignore if it isn't already
+touch .gitignore
+if ! grep -qxF "${PROJECT_NAME}.zip" .gitignore; then
+    echo "${PROJECT_NAME}.zip" >> .gitignore
+fi
+
+if ! grep -qxF ".aws-sam" .gitignore; then
+    echo ".aws-sam" >> .gitignore
+fi
+# --- merge the .gitignore with the best practise .gitignore ---
+# from https://github.com/github/gitignore/blob/main/Python.gitignore
+
+# update if available
+wget -O scripts/gitignore.txt https://raw.githubusercontent.com/github/gitignore/refs/heads/main/Python.gitignore || exit 1
+
+# merge
+awk 'NF && !visited[$0]++ {
+    # Check if the line is not blank
+    if ($0 ~ /[^[:space:]]/) {
+        current_is_comment = ($0 ~ /^[[:space:]]*#/) ? 1 : 0
+        
+        # If we have a previous line type to compare against and it switched, print a newline
+        if (last_type != "" && last_type != current_is_comment && current_is_comment == 1) {
+            print ""
+        }
+        last_type = current_is_comment
+    }
+    
+    if (!(last_type == "" && $0 == "")){
+      print $0
+    }
+}' .gitignore scripts/gitignore.txt > .gitignore.new && mv .gitignore.new .gitignore
+# uncomment uv.lock file
+sed -i 's/^\s*#\s*\(uv\.lock\)\s*$/\1/' .gitignore
+
+# header in README.md
+if [[ ! -s README.md ]];then
+cat <<EOF > README.md
+# ${PROJECT_NAME}
+
+This is a template for a Lambda function written in Python
+
+EOF
+fi
+
+# update pyproject.toml with editor pointer
+touch pyproject.toml
+if ! grep -qxF "[tool.pyright]" pyproject.toml; then
+    cat <<EOF >> pyproject.toml
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+EOF
+fi
+
+# --- pascal or camel case to snake case
+to_snake_case() {
+    echo "$1" | sed -E 's/([a-z0-9])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]'
+}

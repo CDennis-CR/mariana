@@ -1,0 +1,6 @@
+{
+    "terminal.integrated.fontLigatures.enabled": true,
+    "terminal.integrated.fontLigatures.featureSettings": "\"calt\" on, \"liga\" on",
+    "editor.fontLigatures": true,
+    "editor.fontFamily": "Lilex, Consolas, 'Courier New', monospace"
+}

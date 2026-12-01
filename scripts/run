@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mkdir -p ./dummy_data/output
+
+# Share common CLI arguments in an array so you don't duplicate them
+ARGS=(
+    latlon
+    --file ./dummy_data/uk_schools.csv
+    --easting Easting
+    --northing Northing
+    --verbose true
+    --output ./dummy_data/output/uk_schools.csv
+)
+
+if [[ "${1:-}" == "-b" || "${1:-}" == "--binary" ]]; then
+    # Run the PyInstaller compiled binary (supports both --onefile and --onedir)
+    if [[ -f "dist/mariana/mariana" ]]; then
+        ./dist/mariana/mariana "${ARGS[@]}"
+    else
+        ./dist/mariana "${ARGS[@]}"
+    fi
+else
+    # Run via uv (you can also use `uv run mariana "${ARGS[@]}"` directly)
+    uv run run_mariana.py "${ARGS[@]}"
+fi
